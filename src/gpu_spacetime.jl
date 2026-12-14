@@ -867,8 +867,8 @@ function render_gpu_spacetime(
         throw(ArgumentError("binary polarized GPU rendering is not implemented"))
     st.orbit isa BinaryOrbit ||
         throw(ArgumentError("pass a CPU metric containing a BinaryOrbit"))
-    isfinite(st.q) && st.q > 0.0 ||
-        throw(ArgumentError("binary mass ratio must be finite and positive"))
+    isfinite(st.q) && st.q >= 0.0 ||
+        throw(ArgumentError("binary mass ratio must be finite and non-negative"))
     isfinite(C) && C > 0.0 ||
         throw(ArgumentError("C must be finite and positive"))
     0 < nmax <= typemax(Int32) ||

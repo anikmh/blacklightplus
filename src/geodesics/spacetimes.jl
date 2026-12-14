@@ -623,8 +623,8 @@ function trace_rays_sampled(
         throw(ArgumentError("max_coord_step must be positive"))
     isfinite(cell_frac) && cell_frac > 0.0 ||
         throw(ArgumentError("cell_frac must be finite and positive"))
-    isfinite(st.q) && st.q > 0.0 ||
-        throw(ArgumentError("binary mass ratio must be finite and positive"))
+    isfinite(st.q) && st.q >= 0.0 ||
+        throw(ArgumentError("binary mass ratio must be finite and non-negative"))
 
     n = length(rays)
     states = Vector{Vector{SVector{8,Float64}}}(undef, n)
