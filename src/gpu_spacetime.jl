@@ -668,7 +668,8 @@ end
 """
     Adapt.adapt_structure(to, st::SuperposedBoostedKerrSchildCartesian)
 
-Adapt the metric's orbit storage to `to`, preserving the mass ratio.
+Adapt the metric's orbit storage to `to`, preserving the mass ratio and
+the capture factor.
 The orbit type must support adaptation; this method does not itself
 upload a CPU `BinaryOrbit` to the GPU.
 """
@@ -676,7 +677,7 @@ function Adapt.adapt_structure(
     to, st::SuperposedBoostedKerrSchildCartesian,
 )
     return SuperposedBoostedKerrSchildCartesian(
-        st.q, Adapt.adapt(to, st.orbit),
+        st.q, Adapt.adapt(to, st.orbit); capture_factor=st.capture_factor,
     )
 end
 
@@ -697,7 +698,7 @@ and weight its emission by the accumulated foreground transmission.
 Write intensity, completed step count, and termination status:
 1 = captured, 2 = escaped, 3 = step limit, 4 = invalid calculation.
 Failed rays receive `NaN` intensity. Capture occurs within
-`CAPTURE_FACTOR * r_plus` of either BH or once the normal-frame photon
+`st.capture_factor * r_plus` of either BH or once the normal-frame photon
 energy `alpha dt/dlambda` exceeds
 `CAPTURE_REDSHIFT`; escape requires outward motion beyond `escape`.
 """
@@ -910,7 +911,8 @@ function render_gpu_spacetime(
     orb_gpu = DevBinaryOrbit(
         orb.q, CuArray(orb.times), CuArray(orb.data), orb.dt,
     )
-    st_gpu = SuperposedBoostedKerrSchildCartesian(frozen.q, orb_gpu)
+    st_gpu = SuperposedBoostedKerrSchildCartesian(frozen.q, orb_gpu;
+                                                  capture_factor=frozen.capture_factor)
 
     nrays = length(rays)
     rays_gpu = CuArray(rays)

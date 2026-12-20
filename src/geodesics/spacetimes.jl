@@ -190,20 +190,27 @@ and finite-difference derivative prescription.
 struct SuperposedBoostedKerrSchildCartesian{F} <: AnalyticSpacetime{Float64}
     q::Float64
     orbit::F
+    capture_factor::Float64
 end
 
 """
-    SuperposedBoostedKerrSchildCartesian(q::Real, orbit)
+    SuperposedBoostedKerrSchildCartesian(q::Real, orbit;
+                                         capture_factor::Real=CAPTURE_FACTOR)
 
 Construct the binary metric with mass ratio `q = M2/M1` and callable
 `orbit(t)`, converting `q` to `Float64`. Units are G = c = M1 = 1.
+Rays and packets are captured within `capture_factor * r_plus` of either
+BH (default `CAPTURE_FACTOR` = 1.05; must be at least 1).
 
 See the type documentation for the required orbit format.
 """
-SuperposedBoostedKerrSchildCartesian(q::Real, orbit) =
-    SuperposedBoostedKerrSchildCartesian{typeof(orbit)}(
-        Float64(q), orbit
-    )
+function SuperposedBoostedKerrSchildCartesian(q::Real, orbit;
+                                              capture_factor::Real=CAPTURE_FACTOR)
+    cf = Float64(capture_factor)
+    (isfinite(cf) && cf >= 1.0) ||
+        throw(ArgumentError("capture_factor must be finite and at least 1, got $capture_factor"))
+    return SuperposedBoostedKerrSchildCartesian{typeof(orbit)}(Float64(q), orbit, cf)
+end
 
 """
     _freeze_spacetime(st::SuperposedBoostedKerrSchildCartesian, t)
@@ -214,7 +221,8 @@ orbit is replaced by `_freeze_orbit(st.orbit, t)`, so the BHs keep the
 positions, velocities, and spins of `st.orbit(t)` at every time.
 """
 _freeze_spacetime(st::SuperposedBoostedKerrSchildCartesian, t::Real) =
-    SuperposedBoostedKerrSchildCartesian(st.q, _freeze_orbit(st.orbit, t))
+    SuperposedBoostedKerrSchildCartesian(st.q, _freeze_orbit(st.orbit, t);
+                                         capture_factor=st.capture_factor)
 
 # Numerical prescriptions used in the Athena++ implementation.
 const _SBKS_SMALL = 1.0e-7
@@ -524,7 +532,7 @@ difference between a BH-rest-frame Kerr-Schild radius and its individual
 Kerr horizon radius.
 
 Capture occurs if either radius is at most
-`CAPTURE_FACTOR * r_plus + HORIZON_EPS_SAMPLED`.
+`st.capture_factor * r_plus + HORIZON_EPS_SAMPLED`.
 Invalid geometry returns `valid=false`.
 """
 @inline function _sbks_trace_geometry(
@@ -562,7 +570,7 @@ Invalid geometry returns `valid=false`.
         end
 
         rh = mass + sqrt(mass * mass - a2)
-        captured |= r <= CAPTURE_FACTOR * rh + HORIZON_EPS_SAMPLED
+        captured |= r <= st.capture_factor * rh + HORIZON_EPS_SAMPLED
         dmin = min(dmin, r - rh)
     end
 
@@ -581,7 +589,7 @@ Trace rays through the time-dependent binary metric using threaded CPU
 RK4 integration. Input states contain (t, x, y, z) and future-directed
 covariant photon momentum. Negative affine steps trace toward the source.
 
-A ray is captured within `CAPTURE_FACTOR * r_plus` of either BH or once
+A ray is captured within `st.capture_factor * r_plus` of either BH or once
 its normal-frame photon energy `alpha dt/dlambda` exceeds `CAPTURE_REDSHIFT`.
 `C` controls distance-based sampling; `max_step` caps the affine step,
 and `max_coord_step` limits the estimated coordinate displacement.

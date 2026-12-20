@@ -1030,7 +1030,8 @@ function mc_spectrum_grmhd_gpu(model::GRMHDModel{<:SuperposedBoostedKerrSchildCa
           ni = snap.ni, nj = snap.nj, nk = snap.nk, nmb = snap.nmb)
     orb = st.orbit
     st_d = SuperposedBoostedKerrSchildCartesian(st.q,
-               DevBinaryOrbit(orb.q, _mcb_to(backend, orb.times), _mcb_to(backend, orb.data), orb.dt))
+               DevBinaryOrbit(orb.q, _mcb_to(backend, orb.times), _mcb_to(backend, orb.data), orb.dt);
+               capture_factor=st.capture_factor)
     c = model.cfg
     gp = (d_unit = c.d_unit, e_unit = c.e_unit, b_unit = c.b_unit, mu = c.plasma_mu,
           ne_ni = c.plasma_ne_ni, use_p = c.plasma_use_p, rat_low = c.plasma_rat_low,
